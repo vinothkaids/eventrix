@@ -63,7 +63,7 @@ EVENTRIX/
    cd frontend
    cp .env.example .env
    ```
-2. Verify `VITE_API_URL=http://localhost:5000/api` for local development.
+2. Verify `VITE_API_URL=https://eventrix-97yr.onrender.com/api` (or `http://localhost:5000/api` for local backend development).
 3. Install dependencies and start Vite:
    ```bash
    npm install
@@ -85,7 +85,7 @@ EVENTRIX/
 - **Framework Preset**: `Vite`
 - **Build Command**: `npm run build`
 - **Output Directory**: `dist`
-- **Environment Variable**: `VITE_API_URL=https://your-backend.onrender.com/api`
+- **Environment Variable**: `VITE_API_URL=https://eventrix-97yr.onrender.com/api`
 - `frontend/vercel.json` handles React Router SPA fallback rewrites and security headers.
 
 ---

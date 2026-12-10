@@ -1,14 +1,17 @@
 import axios from 'axios';
 
+const DEFAULT_BACKEND_URL = 'https://eventrix-97yr.onrender.com/api';
+
 const resolveApiBaseUrl = () => {
   const configured = import.meta.env.VITE_API_URL;
-  if (configured) {
-    if (import.meta.env.PROD && configured.startsWith('http://')) {
-      throw new Error('Insecure VITE_API_URL in production. Must use https://');
-    }
-    return configured.replace(/\/+$/, '');
+  const raw = configured ? configured.trim() : DEFAULT_BACKEND_URL;
+
+  if (import.meta.env.PROD && raw.startsWith('http://')) {
+    throw new Error('Insecure VITE_API_URL in production. Must use https://');
   }
-  return 'http://localhost:5000/api';
+
+  const normalized = raw.replace(/\/+$/, '');
+  return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
 };
 
 const API_BASE_URL = resolveApiBaseUrl();
