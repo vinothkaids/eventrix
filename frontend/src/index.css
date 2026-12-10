@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  body {
+    background-color: #060913;
+    color: #f8fafc;
+    overflow-x: hidden;
+  }
+}
+
+.glass-panel {
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card {
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.85) 0%, rgba(11, 17, 32, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 40px -24px rgba(2, 6, 23, 0.8);
+}
+
+.mesh-glow {
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(124, 58, 237, 0.16), transparent 42%),
+    radial-gradient(circle at 82% 20%, rgba(59, 130, 246, 0.14), transparent 40%),
+    radial-gradient(circle at 50% 85%, rgba(99, 102, 241, 0.08), transparent 50%);
+}
