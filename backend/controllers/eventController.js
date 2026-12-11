@@ -11,6 +11,78 @@ import { createNotification } from '../services/notificationService.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const PUBLIC_EVENT_STATUSES = ['approved', 'published', 'Approved', 'Published', 'active', 'Active'];
+const FALLBACK_BANNER =
+  'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80';
+
+const hydrateEventsSafely = async (rawEvents) => {
+  if (!Array.isArray(rawEvents) || rawEvents.length === 0) return [];
+
+  const catIds = [];
+  const orgIds = [];
+
+  for (const ev of rawEvents) {
+    if (ev.category && mongoose.Types.ObjectId.isValid(ev.category)) {
+      catIds.push(ev.category);
+    }
+    if (ev.organizer && mongoose.Types.ObjectId.isValid(ev.organizer)) {
+      orgIds.push(ev.organizer);
+    }
+  }
+
+  const [categories, organizers] = await Promise.all([
+    catIds.length > 0
+      ? Category.find({ _id: { $in: catIds } }).select('name slug description').lean()
+      : [],
+    orgIds.length > 0
+      ? User.find({ _id: { $in: orgIds } }).select('name organizationName email profileImage bio').lean()
+      : [],
+  ]);
+
+  const catMap = new Map(categories.map((c) => [c._id.toString(), c]));
+  const orgMap = new Map(organizers.map((o) => [o._id.toString(), o]));
+
+  return rawEvents.map((ev) => {
+    let categoryObj = null;
+    if (ev.category && typeof ev.category === 'object' && ev.category.name) {
+      categoryObj = ev.category;
+    } else if (ev.category && catMap.has(String(ev.category))) {
+      categoryObj = catMap.get(String(ev.category));
+    } else if (typeof ev.category === 'string' && !mongoose.Types.ObjectId.isValid(ev.category)) {
+      categoryObj = {
+        name: ev.category,
+        slug: ev.category.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      };
+    }
+
+    let organizerObj = null;
+    if (ev.organizer && typeof ev.organizer === 'object' && ev.organizer.name) {
+      organizerObj = ev.organizer;
+    } else if (ev.organizer && orgMap.has(String(ev.organizer))) {
+      organizerObj = orgMap.get(String(ev.organizer));
+    } else if (typeof ev.organizer === 'string' && !mongoose.Types.ObjectId.isValid(ev.organizer)) {
+      organizerObj = { name: ev.organizer };
+    }
+
+    const capacity = Number(ev.capacity ?? ev.maxParticipants ?? ev.totalSeats ?? 100);
+    const availableSeats = Number(ev.availableSeats ?? ev.seats ?? capacity);
+    const ticketPrice = Number(ev.ticketPrice ?? ev.price ?? 0);
+
+    return {
+      ...ev,
+      category: categoryObj,
+      organizer: organizerObj,
+      bannerImage: ev.bannerImage || ev.image || ev.banner || FALLBACK_BANNER,
+      location: ev.location || ev.venue || 'Venue TBD',
+      startTime: ev.startTime || '10:00',
+      endTime: ev.endTime || '18:00',
+      capacity,
+      availableSeats,
+      ticketPrice,
+    };
+  });
+};
+
 export const getEvents = asyncHandler(async (req, res) => {
   const {
     search,
@@ -43,7 +115,7 @@ export const getEvents = asyncHandler(async (req, res) => {
   } else if (req.user?.role === 'admin' && status) {
     filter.status = status;
   } else {
-    filter.status = { $in: ['approved', 'published'] };
+    filter.status = { $in: PUBLIC_EVENT_STATUSES };
   }
 
   if (featured === 'true') {
@@ -122,16 +194,16 @@ export const getEvents = asyncHandler(async (req, res) => {
 
   const skip = (page - 1) * limit;
 
-  const [events, total] = await Promise.all([
+  const [rawEvents, total] = await Promise.all([
     Event.find(filter)
-      .populate('category', 'name slug')
-      .populate('organizer', 'name organizationName profileImage')
       .sort(sortOrder)
       .skip(skip)
       .limit(limit)
       .lean(),
     Event.countDocuments(filter),
   ]);
+
+  const events = await hydrateEventsSafely(rawEvents);
 
   res.json({
     success: true,
@@ -146,16 +218,17 @@ export const getEvents = asyncHandler(async (req, res) => {
 });
 
 export const getEventById = asyncHandler(async (req, res) => {
-  const event = await Event.findById(req.params.id)
-    .populate('category', 'name slug description')
-    .populate('organizer', 'name organizationName email profileImage bio');
+  const rawEvent = await Event.findById(req.params.id).lean();
 
-  if (!event) {
+  if (!rawEvent) {
     throw new ApiError(404, 'Event not found.');
   }
 
-  const isPublic = ['approved', 'published', 'completed'].includes(event.status);
-  const isOwner = req.user && event.organizer?._id?.equals(req.user._id);
+  const [event] = await hydrateEventsSafely([rawEvent]);
+
+  const isPublic = [...PUBLIC_EVENT_STATUSES, 'completed', 'Completed'].includes(event.status);
+  const orgId = event.organizer?._id || rawEvent.organizer;
+  const isOwner = req.user && orgId && String(orgId) === String(req.user._id);
   const isAdmin = req.user?.role === 'admin';
 
   if (!isPublic && !isOwner && !isAdmin) {

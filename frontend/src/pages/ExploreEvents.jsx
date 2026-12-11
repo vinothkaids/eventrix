@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, MapPin, Calendar, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
-import api from '../services/api.js';
+import api, { getErrorMessage } from '../services/api.js';
 import { EventCard } from '../components/cards/EventCard.jsx';
 import { EventCardSkeleton } from '../components/ui/Spinner.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
@@ -23,6 +23,7 @@ export const ExploreEvents = () => {
   const [events, setEvents] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
 
   useEffect(() => {
     api
@@ -35,6 +36,7 @@ export const ExploreEvents = () => {
     let active = true;
     const fetchEvents = async () => {
       setLoading(true);
+      setApiError('');
       try {
         const params = new URLSearchParams();
         if (filters.search) params.set('search', filters.search);
@@ -50,8 +52,11 @@ export const ExploreEvents = () => {
         if (!active) return;
         setEvents(data.events || []);
         setPagination(data.pagination || { page: 1, total: 0, totalPages: 0 });
-      } catch {
-        if (active) setEvents([]);
+      } catch (err) {
+        if (active) {
+          setEvents([]);
+          setApiError(getErrorMessage(err, 'Unable to load events from the backend.'));
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -208,6 +213,11 @@ export const ExploreEvents = () => {
         </div>
 
         {/* Results */}
+        {apiError && (
+          <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            <strong>Backend Connection Notice:</strong> {apiError}
+          </div>
+        )}
         {loading ? (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((i) => (

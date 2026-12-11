@@ -3,10 +3,15 @@ import { Calendar, MapPin, Users, Star, ArrowUpRight } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/formatters.js';
 
 export const EventCard = ({ event }) => {
-  const categoryName = event.category?.name || 'Event';
-  const seatsPercent = event.capacity
-    ? Math.max(0, Math.min(100, Math.round((event.availableSeats / event.capacity) * 100)))
+  const categoryName = event.category?.name || (typeof event.category === 'string' ? event.category : 'Event');
+  const price = Number(event.ticketPrice ?? 0);
+  const capacity = Number(event.capacity || 0);
+  const availableSeats = Number(event.availableSeats ?? capacity);
+  const seatsPercent = capacity
+    ? Math.max(0, Math.min(100, Math.round((availableSeats / capacity) * 100)))
     : 0;
+  const fallbackBanner =
+    'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80';
 
   return (
     <Link
@@ -15,7 +20,10 @@ export const EventCard = ({ event }) => {
     >
       <div className="relative h-48 overflow-hidden bg-slate-900">
         <img
-          src={event.bannerImage}
+          src={event.bannerImage || fallbackBanner}
+          onError={(e) => {
+            e.currentTarget.src = fallbackBanner;
+          }}
           alt={event.title}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -28,12 +36,12 @@ export const EventCard = ({ event }) => {
           </span>
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-md border ${
-              event.ticketPrice === 0
+              price === 0
                 ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
                 : 'bg-violet-600/80 text-white border-violet-400/40'
             }`}
           >
-            {formatCurrency(event.ticketPrice)}
+            {formatCurrency(price)}
           </span>
         </div>
 
@@ -74,7 +82,7 @@ export const EventCard = ({ event }) => {
             </span>
             <span className="inline-flex items-center gap-1 text-slate-300">
               <Users className="h-3.5 w-3.5 text-slate-400" />
-              {event.availableSeats} left
+              {availableSeats} left
             </span>
           </div>
 

@@ -62,8 +62,11 @@ export const validateProductionConfig = () => {
     missing.push('CLIENT_URL');
   } else {
     for (const origin of env.allowedOrigins) {
-      if (origin === '*' || !origin.startsWith('https://')) {
-        throw new Error(`Invalid production CLIENT_URL origin "${origin}". Must be explicit https:// origin.`);
+      const isLocalDevOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+      if (origin === '*' || (!origin.startsWith('https://') && !isLocalDevOrigin)) {
+        throw new Error(
+          `Invalid production CLIENT_URL origin "${origin}". Must be an explicit https:// origin.`
+        );
       }
     }
   }

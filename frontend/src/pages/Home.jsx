@@ -16,7 +16,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import api from '../services/api.js';
+import api, { getErrorMessage } from '../services/api.js';
 import { EventCard } from '../components/cards/EventCard.jsx';
 import { EventCardSkeleton } from '../components/ui/Spinner.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
@@ -103,6 +103,7 @@ export const Home = () => {
     totalCategories: 9,
   });
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
 
   useEffect(() => {
     if (hash === '#categories') {
@@ -113,33 +114,37 @@ export const Home = () => {
     }
   }, [hash]);
 
+  const loadHomeData = async () => {
+    setLoading(true);
+    setApiError('');
+    const results = await Promise.allSettled([
+      api.get('/events?featured=true&limit=3'),
+      api.get('/events?sort=upcoming&limit=6'),
+      api.get('/categories'),
+      api.get('/stats'),
+    ]);
+
+    const [featuredRes, upcomingRes, catRes, statsRes] = results;
+    const feat = featuredRes.status === 'fulfilled' ? featuredRes.value.data?.events || [] : [];
+    const upc = upcomingRes.status === 'fulfilled' ? upcomingRes.value.data?.events || [] : [];
+    setFeaturedEvents(feat.length > 0 ? feat : upc.slice(0, 3));
+    setUpcomingEvents(upc);
+    if (catRes.status === 'fulfilled') {
+      setCategories(catRes.value.data?.categories || []);
+    }
+    if (statsRes.status === 'fulfilled' && statsRes.value.data?.stats) {
+      setStats(statsRes.value.data.stats);
+    }
+
+    const firstRejected = results.find((r) => r.status === 'rejected');
+    if (firstRejected) {
+      setApiError(getErrorMessage(firstRejected.reason, 'Unable to reach Eventrix API.'));
+    }
+    setLoading(false);
+  };
+
   useEffect(() => {
-    let active = true;
-    const loadHomeData = async () => {
-      try {
-        const [featuredRes, upcomingRes, catRes, statsRes] = await Promise.all([
-          api.get('/events?featured=true&limit=3'),
-          api.get('/events?sort=upcoming&limit=6'),
-          api.get('/categories'),
-          api.get('/stats'),
-        ]);
-        if (!active) return;
-        const feat = featuredRes.data?.events || [];
-        const upc = upcomingRes.data?.events || [];
-        setFeaturedEvents(feat.length > 0 ? feat : upc.slice(0, 3));
-        setUpcomingEvents(upc);
-        setCategories(catRes.data?.categories || []);
-        if (statsRes.data?.stats) setStats(statsRes.data.stats);
-      } catch {
-        // Handled cleanly via empty states if API is offline
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
     loadHomeData();
-    return () => {
-      active = false;
-    };
   }, []);
 
   const startPlanningLink =
@@ -152,6 +157,22 @@ export const Home = () => {
   return (
     <div className="mesh-glow">
       {/* HERO SECTION */}
+      {apiError && (
+        <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            <span>
+              <strong>Backend Connection Notice:</strong> {apiError}
+            </span>
+            <button
+              type="button"
+              onClick={loadHomeData}
+              className="rounded-lg border border-amber-400/40 bg-amber-500/20 px-3 py-1 font-semibold hover:bg-amber-500/30"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
       <section className="relative overflow-hidden border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid items-center gap-12 lg:grid-cols-12">
