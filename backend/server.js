@@ -1,7 +1,7 @@
 import { createApp } from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env, validateProductionConfig } from './config/env.js';
-import { ensureDefaultCategories } from './services/seedService.js';
+import { ensureDefaultCategories, ensureDefaultEvents } from './services/seedService.js';
 
 let server;
 
@@ -10,6 +10,7 @@ const startServer = async () => {
     validateProductionConfig();
     await connectDB();
     await ensureDefaultCategories();
+    await ensureDefaultEvents();
 
     const app = createApp();
     server = app.listen(env.port, () => {

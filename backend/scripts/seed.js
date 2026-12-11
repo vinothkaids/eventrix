@@ -1,13 +1,16 @@
 import { connectDB, disconnectDB } from '../config/db.js';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
-import { ensureDefaultCategories } from '../services/seedService.js';
+import { ensureDefaultCategories, ensureDefaultEvents } from '../services/seedService.js';
 
 const seedDatabase = async () => {
   try {
     await connectDB(env.mongodbUri);
     await ensureDefaultCategories();
     console.log('Default event categories verified.');
+
+    const { seeded } = await ensureDefaultEvents({ forceMissing: true });
+    console.log(`Sample events verified (${seeded} newly added).`);
 
     const adminEmail = process.env.ADMIN_SEED_EMAIL;
     const adminPassword = process.env.ADMIN_SEED_PASSWORD;
