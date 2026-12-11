@@ -64,9 +64,18 @@ api.interceptors.request.use(async (config) => {
 
   const method = (config.method || 'get').toUpperCase();
   const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+  const skipPreCsrfPaths = [
+    '/auth/csrf-token',
+    '/auth/login',
+    '/auth/register',
+    '/auth/forgot-password',
+    '/auth/reset-password',
+    '/contact',
+  ];
+  const shouldSkipPreCsrf = skipPreCsrfPaths.some((path) => config.url?.includes(path));
 
   if (isMutating) {
-    if (!inMemoryCsrfToken && !config.url?.includes('/auth/csrf-token')) {
+    if (!inMemoryCsrfToken && !shouldSkipPreCsrf) {
       try {
         await ensureCsrfToken();
       } catch {

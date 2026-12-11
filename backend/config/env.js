@@ -13,7 +13,7 @@ const parseAllowedOrigins = (raw) => {
   }
   const origins = raw
     .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .map((origin) => origin.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, ''))
     .filter(Boolean);
   return origins.length > 0 ? origins : ['http://localhost:5173'];
 };
@@ -27,7 +27,11 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   csrfSecret: process.env.CSRF_SECRET || '',
-  allowedOrigins: parseAllowedOrigins(process.env.CLIENT_URL),
+  allowedOrigins: parseAllowedOrigins(
+    [process.env.CLIENT_URL, process.env.FRONTEND_URL, process.env.ALLOWED_ORIGINS]
+      .filter(Boolean)
+      .join(',')
+  ),
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     apiKey: process.env.CLOUDINARY_API_KEY || '',
@@ -58,7 +62,7 @@ export const validateProductionConfig = () => {
   if (!env.csrfSecret || env.csrfSecret.length < 32 || env.csrfSecret.includes('replace_with')) {
     missing.push('CSRF_SECRET (must be at least 32 characters)');
   }
-  if (!process.env.CLIENT_URL) {
+  if (!process.env.CLIENT_URL && !process.env.FRONTEND_URL && !process.env.ALLOWED_ORIGINS) {
     missing.push('CLIENT_URL');
   } else {
     for (const origin of env.allowedOrigins) {

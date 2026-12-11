@@ -222,7 +222,7 @@ export const verifyCsrf = (req, _res, next) => {
     '/api/auth/reset-password',
     '/api/contact',
   ];
-  if (!hasAuthCookie && !hasCsrfCookie && publicAuthPaths.includes(req.originalUrl.split('?')[0])) {
+  if (!hasAuthCookie && publicAuthPaths.includes(req.originalUrl.split('?')[0])) {
     return next();
   }
 
